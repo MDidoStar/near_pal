@@ -98,8 +98,33 @@ def delete_account(db, parent_id):
 
 
 def all_accounts(db):
-    """Name, email and type of every account (for the admin), newest first."""
-    return list(db.parents.find({}, {"name": 1, "email": 1, "account_type": 1}).sort("created_at", -1))
+    """Name, email, type and ban status of every account (for the admin), newest first."""
+    return list(db.parents.find({}, {"name": 1, "email": 1, "account_type": 1, "banned": 1})
+                .sort("created_at", -1))
+
+
+def _remove_connections(db, pid):
+    conns = db.connections.find({"$or": [{"from_parent": pid}, {"to_parent": pid}]}, {"_id": 1})
+    conn_ids = [c["_id"] for c in conns]
+    db.meetups.delete_many({"connection_id": {"$in": conn_ids}})
+    db.connections.delete_many({"_id": {"$in": conn_ids}})
+
+
+def ban_account(db, parent_id, reason=""):
+    """Ban an account: it can't log in, its kids/profile disappear from matching,
+    and all its requests, pals and meetups are removed so nobody keeps its contact."""
+    pid = oid(parent_id)
+    db.parents.update_one({"_id": pid}, {"$set": {"banned": True, "ban_reason": reason.strip(),
+                                                  "banned_at": now()}})
+    db.children.update_many({"parent_id": pid}, {"$set": {"banned": True}})
+    _remove_connections(db, pid)
+
+
+def unban_account(db, parent_id):
+    pid = oid(parent_id)
+    db.parents.update_one({"_id": pid}, {"$set": {"banned": False},
+                                         "$unset": {"ban_reason": "", "banned_at": ""}})
+    db.children.update_many({"parent_id": pid}, {"$set": {"banned": False}})
 
 
 def city_key(country, governorate, city):
@@ -189,6 +214,7 @@ def find_matches(db, child):
         "city_key": child["city_key"],
         "age_band": child["age_band"],
         "parent_id": {"$ne": child["parent_id"]},
+        "banned": {"$ne": True},
     })
     results = []
     for other in cursor:
@@ -211,6 +237,8 @@ def connection_between(db, child_a, child_b):
 
 
 def send_request(db, from_child, to_child):
+    if from_child.get("banned") or to_child.get("banned"):  # banned accounts can't connect
+        return None
     if from_child["age_band"] != to_child["age_band"]:  # never connect across age bands
         return None
     if from_child.get("gender") not in GENDERS or from_child.get("gender") != to_child.get("gender"):

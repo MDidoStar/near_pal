@@ -27,9 +27,17 @@ except Exception as e:  # missing secrets or Mongo unreachable
     st.stop()
 
 
+BANNED_MSG = "🚫 This account has been banned by an admin. If you think this is a mistake, contact the NearPal team."
+
+
 def current_parent():
     pid = st.session_state.get("parent_id")
-    return db.get_parent(DB, pid) if pid else None
+    parent = db.get_parent(DB, pid) if pid else None
+    if parent and parent.get("banned"):  # banned while logged in -> sign out now
+        st.session_state.clear()
+        st.session_state.banned_notice = True
+        return None
+    return parent
 
 
 def is_admin(parent):
@@ -54,6 +62,8 @@ def html(text):
 # ------------------------------------------------------------------ sign in / up
 def login_page():
     ui.hero()
+    if st.session_state.pop("banned_notice", False):
+        st.error(BANNED_MSG)
     tab_in, tab_up = st.tabs(["🔑 Log in", "🎉 Sign up"])
 
     with tab_in:
@@ -63,9 +73,13 @@ def login_page():
             if st.form_submit_button("Log in", type="primary", width="stretch"):
                 parent = db.find_parent_by_email(DB, email)
                 if parent and verify_password(password, parent["password_hash"]):
-                    st.session_state.parent_id = str(parent["_id"])
-                    st.rerun()
-                st.error("Wrong email or password.")
+                    if parent.get("banned"):
+                        st.error(BANNED_MSG)
+                    else:
+                        st.session_state.parent_id = str(parent["_id"])
+                        st.rerun()
+                else:
+                    st.error("Wrong email or password.")
 
     with tab_up:
         signup_form()
@@ -486,22 +500,47 @@ def meetup_section(parent, conn, my_kid, their_kid, other_parent):
 
 
 # ------------------------------------------------------------------ admin
-def admin_page():
-    ui.page_header("Admin", "All accounts, and hobbies the AI wasn't sure about.")
+def account_row(account, me):
+    """One account: name, email, and a Ban / Unban control."""
+    aid = str(account["_id"])
+    banned = account.get("banned", False)
+    c1, c2, c3 = st.columns([2.2, 3, 1.4], vertical_alignment="center")
+    c1.markdown(("~~" + account.get("name", "") + "~~ 🚫") if banned else f"**{account.get('name', '')}**")
+    c2.markdown(account.get("email", ""))
+    with c3:
+        if aid == str(me["_id"]) or is_admin(account):
+            st.caption("Admin")
+        elif banned:
+            if st.button("Unban", key=f"unban_{aid}", width="stretch"):
+                db.unban_account(DB, aid)
+                st.rerun()
+        else:
+            with st.popover("🚫 Ban", width="stretch"):
+                st.markdown(f"Ban **{account.get('name', '')}**?")
+                st.caption("They won't be able to log in, their kids/profile disappear from Find pals, "
+                           "and all their requests, pals and meetups are removed. You can unban later.")
+                reason = st.text_input("Reason (optional)", key=f"reason_{aid}")
+                if st.button("Ban this account", key=f"ban_{aid}", type="primary"):
+                    db.ban_account(DB, aid, reason)
+                    st.rerun()
+
+
+def admin_page(me):
+    ui.page_header("Admin", "All accounts, banning, and hobbies the AI wasn't sure about.")
 
     accounts = db.all_accounts(DB)
     parents = [a for a in accounts if a.get("account_type") != "member"]
     members = [a for a in accounts if a.get("account_type") == "member"]
-    c1, c2 = st.columns(2)
+    c1, c2, c3 = st.columns(3)
     c1.metric("👨‍👩‍👧 Parent accounts (for children)", len(parents))
     c2.metric("🙂 Own accounts (15+)", len(members))
+    c3.metric("🚫 Banned", sum(1 for a in accounts if a.get("banned")))
     for title, group in (("👨‍👩‍👧 Parent accounts (for children)", parents), ("🙂 Own accounts (15+)", members)):
         with st.expander(f"{title} · {len(group)}", expanded=True):
-            if group:
-                st.dataframe([{"Name": a.get("name", ""), "Email": a.get("email", "")} for a in group],
-                             hide_index=True, width="stretch")
-            else:
+            if not group:
                 st.caption("None yet.")
+            for a in group:
+                account_row(a, me)
 
     st.subheader("💡 Hobbies to review")
     pending = db.pending_hobbies(DB)
@@ -528,7 +567,7 @@ home = ("My profile", profile_page) if is_member(parent) else ("My kids", kids_p
 pages = {home[0]: home[1], "Find pals": find_page, "Requests": requests_page,
          "Pals & meetups": meetups_page}
 if is_admin(parent):
-    pages["Admin"] = lambda _p: admin_page()
+    pages["Admin"] = admin_page
 
 with st.sidebar:
     html('<div class="np-logo">🤝 Near<span>Pal</span></div>')
