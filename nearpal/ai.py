@@ -129,3 +129,37 @@ Reply as JSON: {{"options": [ ...exactly 3 objects... ]}} where each object has 
         data = data.get("options") or next((v for v in data.values() if isinstance(v, list)), [])
     keys = ["place", "area", "day", "time", "activity", "why"]
     return [{k: str(item.get(k, "")) for k in keys} for item in data[:3] if isinstance(item, dict)]
+
+
+# ---------------------------------------------------------------- perception: voice
+WHISPER_MODEL = "whisper-large-v3-turbo"
+
+
+def transcribe(audio_bytes: bytes, filename: str = "voice.wav") -> str:
+    """Speech-to-text with Whisper on Groq (understands English, Arabic and many more)."""
+    result = _client().audio.transcriptions.create(
+        file=(filename, audio_bytes), model=WHISPER_MODEL, temperature=0.0)
+    return result.text.strip()
+
+
+def extract_hobbies(text: str, known_hobbies: list) -> list:
+    """Turn what someone said ("I love playing football and drawing cats") into hobby names.
+    Uses a name from known_hobbies when it means the same thing."""
+    prompt = f"""
+Someone described their hobbies (may be English or Arabic, may be a child speaking):
+"{text}"
+
+Known hobby names: {", ".join(known_hobbies)}
+
+List the hobbies they mention. Use the exact known name when it means the same thing
+(e.g. "playing soccer" -> "Football" if "Football" is known). Otherwise give a short
+English hobby name in Title Case (1-3 words). Ignore anything that isn't a hobby.
+Reply as JSON: {{"hobbies": ["..."]}}
+"""
+    names = _ask_json(prompt).get("hobbies", [])
+    out = []
+    for n in names:
+        n = " ".join(str(n).split()).title()[:40]
+        if n and n.lower() not in {o.lower() for o in out}:
+            out.append(n)
+    return out[:8]
