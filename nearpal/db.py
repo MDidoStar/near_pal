@@ -15,13 +15,9 @@ from bson import ObjectId
 from pymongo import ASCENDING, MongoClient
 
 from nearpal import similarity
+from nearpal.hobbies import ADULT_ONLY, HOBBIES as STARTER_HOBBIES
 
-STARTER_HOBBIES = [
-    "Arts & Crafts", "Basketball", "Board Games", "Chess", "Coding", "Cycling",
-    "Dancing", "Drawing", "Football", "Gymnastics", "Lego & Building", "Martial Arts",
-    "Music", "Photography", "Reading", "Robotics", "Science Experiments", "Swimming",
-    "Tennis", "Video Games",
-]
+ADULT_AGE = 18
 
 # Under this age a parent/guardian must manage the account
 SELF_SIGNUP_AGE = 15
@@ -61,10 +57,14 @@ def _setup(db):
                               ("gender", ASCENDING), ("hobbies", ASCENDING)])
     db.hobbies.create_index([("key", ASCENDING)], unique=True)
     db.connections.create_index([("from_child", ASCENDING), ("to_child", ASCENDING)], unique=True)
-    if db.hobbies.count_documents({}) == 0:
+    # add any built-in hobbies the database doesn't have yet (works for existing databases too)
+    existing = {h["key"] for h in db.hobbies.find({}, {"key": 1})}
+    missing = [h for h in STARTER_HOBBIES if h.lower() not in existing]
+    if missing:
         db.hobbies.insert_many(
-            [{"name": h, "key": h.lower(), "approved": True, "created_at": now()} for h in STARTER_HOBBIES]
-        )
+            [{"name": h, "key": h.lower(), "approved": True, "created_at": now()} for h in missing])
+    db.hobbies.update_many({"key": {"$in": [h.lower() for h in ADULT_ONLY]}},
+                           {"$set": {"min_age": ADULT_AGE}})
 
 
 def oid(value):
@@ -132,8 +132,12 @@ def city_key(country, governorate, city):
 
 
 # ---------- hobbies ----------
-def approved_hobbies(db):
-    return [h["name"] for h in db.hobbies.find({"approved": True}).sort("key", ASCENDING)]
+def approved_hobbies(db, age=None):
+    """Approved hobby names. With an age, hobbies with a higher min_age (18+ ones) are hidden."""
+    query = {"approved": True}
+    if age is not None:
+        query["$or"] = [{"min_age": {"$exists": False}}, {"min_age": {"$lte": int(age)}}]
+    return [h["name"] for h in db.hobbies.find(query).sort("key", ASCENDING)]
 
 
 def add_hobby(db, name, approved, created_by):

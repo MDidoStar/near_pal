@@ -116,8 +116,8 @@ def signup_form():
     chosen = []
     if not needs_parent:
         st.subheader("🎨 Your hobbies")
-        voice_hobbies(None, "su_hobbies")
-        hobby_options = db.approved_hobbies(DB)
+        voice_hobbies(None, "su_hobbies", age)
+        hobby_options = db.approved_hobbies(DB, age)
         if "su_hobbies" in st.session_state:
             st.session_state.su_hobbies = [h for h in st.session_state.su_hobbies if h in hobby_options]
         chosen = st.multiselect("Pick what you love doing", hobby_options, key="su_hobbies")
@@ -179,7 +179,7 @@ def hobby_suggest_box(account, hobbies):
         new = st.text_input("New hobby name")
         if st.button("Add hobby") and new.strip():
             name = " ".join(new.strip().split()).title()
-            if name.lower() in {h.lower() for h in hobbies}:
+            if name.lower() in {h.lower() for h in db.approved_hobbies(DB)}:
                 st.info(f"'{name}' is already in the list.")
                 return
             with st.spinner("Checking the hobby..."):
@@ -205,9 +205,10 @@ def missing_gender_fix(person, account, who):
         st.rerun()
 
 
-def voice_hobbies(account, target_key):
+def voice_hobbies(account, target_key, age=None):
     """Perception: record your voice -> Whisper speech-to-text -> AI picks out hobbies
-    and adds them to the hobby picker stored in st.session_state[target_key]."""
+    and adds them to the hobby picker stored in st.session_state[target_key].
+    `age` hides 18+ hobbies from kids and teens."""
     with st.container(border=True, key=f"card_voice_{target_key}"):
         st.markdown("**🎤 Can't type? Just say your hobbies!**  \n"
                     "Tap the mic and talk in English or Arabic, e.g. *\"I love football and drawing\"*.")
@@ -221,15 +222,19 @@ def voice_hobbies(account, target_key):
                 with st.spinner("👂 Listening and understanding..."):
                     try:
                         text = ai.transcribe(data)
-                        found = ai.extract_hobbies(text, db.approved_hobbies(DB)) if text else []
+                        found = ai.extract_hobbies(text, db.approved_hobbies(DB, age)) if text else []
                     except Exception as e:
                         st.error(f"Sorry, I couldn't understand the recording: {e}")
                         return
-                approved = {h.lower(): h for h in db.approved_hobbies(DB)}
+                approved = {h.lower(): h for h in db.approved_hobbies(DB, age)}
+                everything = {h.lower() for h in db.approved_hobbies(DB)}
                 added, skipped = [], []
                 for name in found:
                     if name.lower() in approved:
                         added.append(approved[name.lower()])
+                        continue
+                    if name.lower() in everything:  # exists, but not for this age (18+ only)
+                        skipped.append(name)
                         continue
                     ok = ai.is_hobby_appropriate(name)  # new hobbies are checked first
                     if ok:
@@ -267,8 +272,8 @@ def profile_page(account):
 
     if "profile_hobbies" not in st.session_state:
         st.session_state.profile_hobbies = list(me["hobbies"])
-    voice_hobbies(account, "profile_hobbies")
-    hobbies = db.approved_hobbies(DB)
+    voice_hobbies(account, "profile_hobbies", me["age"])
+    hobbies = db.approved_hobbies(DB, me["age"])
     st.session_state.profile_hobbies = [h for h in st.session_state.profile_hobbies if h in hobbies]
     with st.form("profile"):
         chosen = st.multiselect("🎨 My hobbies", hobbies, key="profile_hobbies")
@@ -301,8 +306,9 @@ def kids_page(parent):
     st.subheader("➕ Add a kid")
     st.caption(f"For kids under {db.SELF_SIGNUP_AGE}. "
                f"Kids {db.SELF_SIGNUP_AGE} and older can sign up with their own account.")
-    voice_hobbies(parent, "kid_hobbies")
-    hobbies = db.approved_hobbies(DB)
+    kid_age = db.SELF_SIGNUP_AGE - 1  # kids added here are always under 15
+    voice_hobbies(parent, "kid_hobbies", kid_age)
+    hobbies = db.approved_hobbies(DB, kid_age)
     with st.form("add_kid", clear_on_submit=True):
         first = st.text_input("First name only (no last name, for safety)")
         c1, c2 = st.columns(2)
