@@ -280,12 +280,14 @@ def find_page(parent):
     if not matches:
         ui.empty("🔭", "No matches yet. New people join all the time, so check back soon!")
         return
-    st.caption("✨ The AI puts the best matches first: mainly by age, then hobbies and neighborhood.")
+    st.caption("✨ Our AI finds similar hobbies too (Drawing ≈ Painting, Football ≈ Soccer), gives each "
+               "pal a match score, then ranks them by age, hobbies and neighborhood.")
     reasons = {}
     if len(matches) > 1:
         payload = json.dumps([{
             "id": str(m["child"]["_id"]), "age": m["child"]["age"],
             "shared_hobbies": m["shared"], "same_neighborhood": m["same_neighborhood"],
+            "match_score": m["score"],
         } for m in matches])
         with st.spinner("AI is ranking your matches..."):
             ranking = ai.rank_matches(kid["age"], tuple(kid["hobbies"]), payload, kid["gender"])
@@ -301,6 +303,7 @@ def find_page(parent):
             with c1:
                 hood = "📍 Same neighborhood!" if m["same_neighborhood"] else f"📍 {other['neighborhood']}"
                 html(ui.person_html(other, hood, m["shared"]))
+                html(ui.score_bar(m["score"]))
                 if reasons.get(str(other["_id"])):
                     st.caption(f"✨ {reasons[str(other['_id'])]}")
             conn = db.connection_between(DB, kid["_id"], other["_id"])

@@ -59,6 +59,9 @@ Candidates (all {gender}): {candidates_json}
 Hard rule: males are never matched with females. Only rank the candidates given;
 they have already been checked to be the same gender. Never suggest anyone else.
 
+Each candidate has a "match_score" (0-100) from our hobby-embedding model; shared
+hobbies written "A ≈ B" are similar rather than identical hobbies.
+
 Ranking rules, most important first:
 1. Age: smaller age gap is better. For children a gap of 1 year matters a lot;
    for adults it matters less.

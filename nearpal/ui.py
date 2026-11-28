@@ -134,6 +134,16 @@ def badge(text, color):
     return f'<span class="np-badge" style="background:{color}">{escape(text)}</span>'
 
 
+def score_bar(score):
+    """Colorful 'Match 87%' bar."""
+    color = COLORS["green"] if score >= 75 else COLORS["orange"] if score >= 50 else COLORS["pink"]
+    return (f'<div style="display:flex;align-items:center;gap:.6rem;margin-top:.45rem">'
+            f'<span style="font-weight:800;color:{color};min-width:88px">💞 Match {int(score)}%</span>'
+            f'<div style="flex:1;height:10px;background:#F3EDE4;border-radius:999px;overflow:hidden">'
+            f'<div style="width:{int(score)}%;height:100%;border-radius:999px;'
+            f'background:linear-gradient(90deg,{COLORS["yellow"]},{color})"></div></div></div>')
+
+
 def avatar(person):
     age, gender = person.get("age", 10), person.get("gender")
     if gender == "Male":

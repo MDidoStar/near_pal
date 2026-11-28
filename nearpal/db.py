@@ -14,6 +14,8 @@ import streamlit as st
 from bson import ObjectId
 from pymongo import ASCENDING, MongoClient
 
+from nearpal import similarity
+
 STARTER_HOBBIES = [
     "Arts & Crafts", "Basketball", "Board Games", "Chess", "Coding", "Cycling",
     "Dancing", "Drawing", "Football", "Gymnastics", "Lego & Building", "Martial Arts",
@@ -173,24 +175,26 @@ def delete_child(db, child_id, parent_id):
 
 
 def find_matches(db, child):
-    """People of the same gender, city and age band who share at least one hobby.
-    Default order: same neighborhood, more shared hobbies, closer age."""
+    """People of the same gender, city and age band with at least one same or
+    *similar* hobby (word embeddings, see similarity.py). Sorted by match score."""
     if child.get("gender") not in GENDERS:
         return []
-    cursor = db.children.find({
+    cursor = db.children.find({  # hard safety filters stay in the database query
         "gender": child["gender"],
         "city_key": child["city_key"],
         "age_band": child["age_band"],
-        "hobbies": {"$in": child["hobbies"]},
         "parent_id": {"$ne": child["parent_id"]},
     })
     results = []
     for other in cursor:
-        shared = sorted(set(other["hobbies"]) & set(child["hobbies"]))
+        pairs = similarity.similar_pairs(child["hobbies"], other["hobbies"])
+        if not pairs:
+            continue
         same_hood = other.get("neighborhood", "").lower() == child.get("neighborhood", "").lower()
-        results.append({"child": other, "shared": shared, "same_neighborhood": same_hood})
-    results.sort(key=lambda r: (not r["same_neighborhood"], -len(r["shared"]),
-                                abs(r["child"]["age"] - child["age"]), r["child"]["first_name"]))
+        results.append({"child": other, "shared": similarity.pair_labels(pairs),
+                        "score": similarity.match_score(child, other, pairs),
+                        "same_neighborhood": same_hood})
+    results.sort(key=lambda r: (-r["score"], r["child"]["first_name"]))
     return results
 
 
@@ -211,7 +215,8 @@ def send_request(db, from_child, to_child):
     return db.connections.insert_one({
         "from_child": from_child["_id"], "to_child": to_child["_id"],
         "from_parent": from_child["parent_id"], "to_parent": to_child["parent_id"],
-        "shared_hobbies": sorted(set(from_child["hobbies"]) & set(to_child["hobbies"])),
+        "shared_hobbies": similarity.pair_labels(
+            similarity.similar_pairs(from_child["hobbies"], to_child["hobbies"])),
         "status": "pending", "created_at": now(),
     }).inserted_id
 
