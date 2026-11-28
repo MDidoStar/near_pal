@@ -97,6 +97,11 @@ def delete_account(db, parent_id):
     db.parents.delete_one({"_id": pid})
 
 
+def all_accounts(db):
+    """Name, email and type of every account (for the admin), newest first."""
+    return list(db.parents.find({}, {"name": 1, "email": 1, "account_type": 1}).sort("created_at", -1))
+
+
 def city_key(country, governorate, city):
     return f"{country}|{governorate}|{city}".lower()
 
@@ -113,7 +118,7 @@ def add_hobby(db, name, approved, created_by):
     if existing:
         return existing
     doc = {"name": name, "key": name.lower(), "approved": approved,
-           "created_by": oid(created_by), "created_at": now()}
+           "created_by": oid(created_by) if created_by else None, "created_at": now()}
     db.hobbies.insert_one(doc)
     return doc
 

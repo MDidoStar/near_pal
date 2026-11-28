@@ -97,13 +97,17 @@ def signup_form():
     password = st.text_input("Password (at least 8 characters)", type="password", key="su_pw")
     password2 = st.text_input("Repeat password", type="password", key="su_pw2")
     st.subheader("📍 Where do you live?")
-    loc = location_picker("signup")
+    loc = location_picker("signup", DB)
 
     chosen = []
     if not needs_parent:
         st.subheader("🎨 Your hobbies")
-        chosen = st.multiselect("Pick what you love doing", db.approved_hobbies(DB), key="su_hobbies")
-        st.caption("Missing a hobby? You can suggest new ones from your profile after signing up.")
+        voice_hobbies(None, "su_hobbies")
+        hobby_options = db.approved_hobbies(DB)
+        if "su_hobbies" in st.session_state:
+            st.session_state.su_hobbies = [h for h in st.session_state.su_hobbies if h in hobby_options]
+        chosen = st.multiselect("Pick what you love doing", hobby_options, key="su_hobbies")
+        st.caption("Missing a hobby? Say it above, or suggest new ones from your profile after signing up.")
 
     if needs_parent:
         confirm = st.checkbox("I am the parent or legal guardian of the children I will add.")
@@ -191,7 +195,7 @@ def voice_hobbies(account, target_key):
     """Perception: record your voice -> Whisper speech-to-text -> AI picks out hobbies
     and adds them to the hobby picker stored in st.session_state[target_key]."""
     with st.container(border=True, key=f"card_voice_{target_key}"):
-        st.markdown("**🎤 Too lazy to type? Just say your hobbies!**  \n"
+        st.markdown("**🎤 Can't type? Just say your hobbies!**  \n"
                     "Tap the mic and talk in English or Arabic, e.g. *\"I love football and drawing\"*.")
         audio = st.audio_input("Record your hobbies", key=f"mic_{target_key}",
                                label_visibility="collapsed")
@@ -215,7 +219,8 @@ def voice_hobbies(account, target_key):
                         continue
                     ok = ai.is_hobby_appropriate(name)  # new hobbies are checked first
                     if ok:
-                        db.add_hobby(DB, name, approved=True, created_by=account["_id"])
+                        db.add_hobby(DB, name, approved=True,
+                                     created_by=account["_id"] if account else None)
                         added.append(name)
                     else:
                         skipped.append(name)
@@ -482,7 +487,23 @@ def meetup_section(parent, conn, my_kid, their_kid, other_parent):
 
 # ------------------------------------------------------------------ admin
 def admin_page():
-    ui.page_header("Admin", "Review hobbies the AI wasn't sure about.")
+    ui.page_header("Admin", "All accounts, and hobbies the AI wasn't sure about.")
+
+    accounts = db.all_accounts(DB)
+    parents = [a for a in accounts if a.get("account_type") != "member"]
+    members = [a for a in accounts if a.get("account_type") == "member"]
+    c1, c2 = st.columns(2)
+    c1.metric("👨‍👩‍👧 Parent accounts (for children)", len(parents))
+    c2.metric("🙂 Own accounts (15+)", len(members))
+    for title, group in (("👨‍👩‍👧 Parent accounts (for children)", parents), ("🙂 Own accounts (15+)", members)):
+        with st.expander(f"{title} · {len(group)}", expanded=True):
+            if group:
+                st.dataframe([{"Name": a.get("name", ""), "Email": a.get("email", "")} for a in group],
+                             hide_index=True, width="stretch")
+            else:
+                st.caption("None yet.")
+
+    st.subheader("💡 Hobbies to review")
     pending = db.pending_hobbies(DB)
     if not pending:
         ui.empty("🎉", "Nothing to review.")
