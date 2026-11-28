@@ -54,9 +54,7 @@ def html(text):
 # ------------------------------------------------------------------ sign in / up
 def login_page():
     ui.hero()
-    tab_in, tab_up, tab_ai = st.tabs(["🔑 Log in", "🎉 Sign up", "🧠 AI inside"])
-    with tab_ai:
-        ai_page()
+    tab_in, tab_up = st.tabs(["🔑 Log in", "🎉 Sign up"])
 
     with tab_in:
         with st.form("login"):
@@ -482,63 +480,6 @@ def meetup_section(parent, conn, my_kid, their_kid, other_parent):
                     st.rerun()
 
 
-# ------------------------------------------------------------------ AI inside (5 Big Ideas)
-def ai_page(_account=None):
-    ui.page_header("AI inside", "How NearPal uses the 5 Big Ideas of AI.")
-    C = ui.COLORS
-    html(ui.principle_card(
-        1, "👂", "Perception", C["pink"],
-        "NearPal can hear: kids say their hobbies instead of typing them.",
-        ["Speech recognition turns a voice recording into text, in English or Arabic.",
-         "Great for young kids who can't type well yet.",
-         "The AI then picks out the hobbies from what was said."],
-        "Whisper large-v3-turbo (speech-to-text)"))
-    html(ui.principle_card(
-        2, "🧩", "Representation & Reasoning", C["orange"],
-        "Every hobby is represented as a list of 512 numbers (an embedding) that captures its meaning.",
-        ["Hobbies with similar meaning have close vectors: <b>Football ≈ Soccer</b>, "
-         "<b>Coding ≈ Programming</b>.",
-         "Cosine similarity measures how close two hobbies are.",
-         "Rules reason about safety: only the same age group, same gender and same city are matched.",
-         "A language model reasons about places, times and ages to plan meetups."],
-        "potion-retrieval-32M embeddings + gpt-oss-20b"))
-    with st.container(border=True, key="card_try_similarity"):
-        st.markdown("**🧪 Try it: how similar are two hobbies?**")
-        c1, c2 = st.columns(2)
-        a = c1.text_input("Hobby 1", value="Football", key="try_a")
-        b = c2.text_input("Hobby 2", value="Soccer", key="try_b")
-        if a.strip() and b.strip():
-            from nearpal import similarity
-            s = similarity.hobby_similarity(a, b)
-            verdict = "✅ Similar: they can be matched!" if s >= similarity.THRESHOLD else "❌ Not similar"
-            st.markdown(f"Similarity: **{s:.2f}** (match if ≥ {similarity.THRESHOLD}) · {verdict}")
-    html(ui.principle_card(
-        3, "📈", "Machine Learning", C["green"],
-        "We built a labeled dataset and used it to choose and tune our model.",
-        ["The embedding model learned word meanings from huge amounts of text.",
-         "We hand-labeled <b>61 hobby pairs</b> as similar / not similar.",
-         "We compared 3 models and tuned the threshold: <b>100% precision, 84% recall, 92% accuracy</b>.",
-         "Round 2: testing showed a mistake (\"Chess ≈ Piano\"), so we added harder examples and re-tuned."],
-        "Supervised evaluation · tools/evaluate_similarity.py"))
-    html(ui.principle_card(
-        4, "💬", "Human-AI Interaction", C["blue"],
-        "People talk to NearPal naturally, and the AI explains itself.",
-        ["Speak your hobbies instead of typing.",
-         "Each pal gets a 💞 match score and a short AI explanation of <i>why</i> it's a good match.",
-         "The AI writes meetup ideas in plain language; families pick one and confirm.",
-         "Humans stay in control: parents accept or decline every request."],
-        "Voice input · explanations · meetup planner"))
-    html(ui.principle_card(
-        5, "🌍", "Societal Impact", C["purple"],
-        "Helping kids make real friends near home, safely.",
-        ["Less loneliness and screen time; more real-life play, sport and creativity.",
-         "Safety by design: parents manage kids under 15, same age group and gender only, "
-         "contact shared only after both sides accept, meetups only in public places.",
-         "Works in 250 countries and 170,000+ cities; voice input understands English and Arabic.",
-         "Responsible AI: the AI can only rank people our safety rules already allow; it can't add anyone."],
-        "Safe, inclusive, local"))
-
-
 # ------------------------------------------------------------------ admin
 def admin_page():
     ui.page_header("Admin", "Review hobbies the AI wasn't sure about.")
@@ -564,7 +505,7 @@ if not parent:
 
 home = ("My profile", profile_page) if is_member(parent) else ("My kids", kids_page)
 pages = {home[0]: home[1], "Find pals": find_page, "Requests": requests_page,
-         "Pals & meetups": meetups_page, "AI inside": ai_page}
+         "Pals & meetups": meetups_page}
 if is_admin(parent):
     pages["Admin"] = lambda _p: admin_page()
 

@@ -17,7 +17,6 @@ PAGE_STYLES = {  # page key -> (emoji, gradient start, gradient end)
     "Requests": ("📬", COLORS["blue"], COLORS["teal"]),
     "Pals & meetups": ("📅", COLORS["purple"], COLORS["pink"]),
     "Admin": ("🛡️", "#636E72", COLORS["purple"]),
-    "AI inside": ("🧠", COLORS["purple"], COLORS["teal"]),
 }
 
 CSS = """
@@ -133,24 +132,6 @@ def chips(items):
 
 def badge(text, color):
     return f'<span class="np-badge" style="background:{color}">{escape(text)}</span>'
-
-
-def principle_card(num, emoji, title, color, summary, points, tech):
-    """One of the 5 Big Ideas in AI, as a colorful card (static, trusted text)."""
-    items = "".join(f"<li>{p}</li>" for p in points)
-    return f"""
-<div style="background:#fff;border:2px solid {color}55;border-left:10px solid {color};
-  border-radius:22px;padding:1.1rem 1.3rem;margin-bottom:1rem;box-shadow:0 6px 16px rgba(45,42,74,.06)">
-  <div style="display:flex;align-items:center;gap:.8rem">
-    <div style="font-size:2.2rem;background:{color}22;border-radius:16px;width:58px;height:58px;
-      display:flex;align-items:center;justify-content:center;flex-shrink:0">{emoji}</div>
-    <div><div style="font-weight:800;color:{color};font-size:.85rem;letter-spacing:.5px">BIG IDEA {num}</div>
-      <div style="font-family:Fredoka,sans-serif;font-size:1.45rem;font-weight:600;line-height:1.1">{title}</div></div>
-  </div>
-  <p style="margin:.7rem 0 .3rem;font-weight:700">{summary}</p>
-  <ul style="margin:.2rem 0 .5rem 1.1rem;padding:0">{items}</ul>
-  <span class="np-badge" style="background:{color}">🛠️ {tech}</span>
-</div>"""
 
 
 def score_bar(score):
