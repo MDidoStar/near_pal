@@ -163,3 +163,37 @@ Reply as JSON: {{"hobbies": ["..."]}}
         if n and n.lower() not in {o.lower() for o in out}:
             out.append(n)
     return out[:8]
+
+
+# ---------------------------------------------------------------- activity ideas
+def suggest_activities(hobbies, ages, place, area, day, time, gender=""):
+    """After both sides confirm a meetup: 4 activities for the pals, linked to their hobbies."""
+    prompt = f"""
+Two pals are meeting for the first time.
+Ages: {", ".join(str(a) for a in ages)} · both {gender or "the same gender"}
+Shared hobbies: {", ".join(hobbies)}
+Place: {place} ({area}) on {day}, {time}
+
+{_supervision_rule(ages)}
+
+Suggest 4 fun activities they can do together AT THIS PLACE, each connected to their
+shared hobbies. Start with an easy icebreaker for two people who just met. Everything must
+be safe, age-appropriate, allowed in a public place, and need little or cheap equipment.
+
+Reply as JSON: {{"activities": [{{"emoji": "one emoji", "title": "max 6 words",
+"how": "1-2 short sentences, written for the kids", "bring": "what to bring, or 'nothing'",
+"minutes": number}}]}}
+"""
+    data = _ask_json(prompt)
+    items = data.get("activities", []) if isinstance(data, dict) else []
+    out = []
+    for it in items[:4]:
+        if isinstance(it, dict) and it.get("title"):
+            try:
+                minutes = int(float(it.get("minutes", 20)))
+            except (TypeError, ValueError):
+                minutes = 20
+            out.append({"emoji": str(it.get("emoji", "🎯"))[:4], "title": str(it["title"]),
+                        "how": str(it.get("how", "")), "bring": str(it.get("bring", "nothing")),
+                        "minutes": minutes})
+    return out

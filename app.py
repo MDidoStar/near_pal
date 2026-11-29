@@ -179,6 +179,9 @@ def hobby_suggest_box(account, hobbies):
         new = st.text_input("New hobby name")
         if st.button("Add hobby") and new.strip():
             name = " ".join(new.strip().split()).title()
+            if db.is_removed_hobby(name):
+                st.error(f"'{name}' can't be added as a hobby.")
+                return
             if name.lower() in {h.lower() for h in db.approved_hobbies(DB)}:
                 st.info(f"'{name}' is already in the list.")
                 return
@@ -233,7 +236,7 @@ def voice_hobbies(account, target_key, age=None):
                     if name.lower() in approved:
                         added.append(approved[name.lower()])
                         continue
-                    if name.lower() in everything:  # exists, but not for this age (18+ only)
+                    if name.lower() in everything or db.is_removed_hobby(name):  # 18+ only or not allowed
                         skipped.append(name)
                         continue
                     ok = ai.is_hobby_appropriate(name)  # new hobbies are checked first
@@ -452,6 +455,32 @@ def meetups_page(parent):
             meetup_section(parent, conn, my_kid, their_kid, other_parent)
 
 
+def activity_ideas(conn, meetup, opt, my_kid, their_kid):
+    """Once both sides confirm the time and place, the AI suggests things to do together."""
+    cid = str(conn["_id"])
+    st.markdown("#### 🎯 Things to do together")
+    activities = meetup.get("activities")
+    refresh = st.button("🔄 New ideas", key=f"acts_{cid}") if activities else False
+    if not activities or refresh:
+        with st.spinner("AI is thinking of fun things to do..."):
+            try:
+                activities = ai.suggest_activities(
+                    conn["shared_hobbies"], [my_kid["age"], their_kid["age"]], opt["place"], opt["area"],
+                    opt["day"], opt["time"], my_kid.get("gender", ""))
+            except Exception as e:
+                activities = []
+                st.error(f"The AI couldn't suggest activities right now: {e}")
+        if activities:
+            db.save_activities(DB, conn["_id"], activities)
+    if activities:
+        st.caption(f"Ideas for {opt['place']}, linked to {', '.join(conn['shared_hobbies'])}.")
+        cols = st.columns(2)
+        for i, a in enumerate(activities):
+            with cols[i % 2].container(border=True, key=f"card_act_{cid}_{i}"):
+                st.markdown(f"**{a['emoji']} {a['title']}** · ⏱️ {a['minutes']} min  \n{a['how']}  \n"
+                            f"🎒 *Bring:* {a['bring']}")
+
+
 def meetup_section(parent, conn, my_kid, their_kid, other_parent):
     cid = str(conn["_id"])
     meetup = db.get_meetup(DB, conn["_id"])
@@ -470,6 +499,8 @@ def meetup_section(parent, conn, my_kid, their_kid, other_parent):
             elif st.button("✅ Confirm this meetup", key=f"conf_{cid}", type="primary"):
                 db.confirm_meetup(DB, conn["_id"], parent["_id"])
                 st.rerun()
+        else:
+            activity_ideas(conn, meetup, opt, my_kid, their_kid)
 
     st.markdown("#### ✨ Plan with AI")
     availability = st.text_input("When are you both free?", key=f"avail_{cid}",

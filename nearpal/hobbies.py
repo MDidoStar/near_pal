@@ -28,10 +28,10 @@ HOBBIES = [
     "Fantasy Sports", "Falconry", "Fat Tire Biking", "Fish Keeping", "Fishing", "Fly Tying",
     "Flying Model Planes", "Furniture Building", "Foraging", "Film-Making", "Fencing",
     # G
-    "Gaming", "Genealogy", "Geocaching", "Gardening", "Glass Blowing", "Graphic Design", "Graffiti",
+    "Gaming", "Genealogy", "Geocaching", "Gardening", "Glass Blowing", "Graphic Design",
     "Golf", "Guitar",
     # H
-    "Hula Hooping", "Hacking", "Hang Gliding", "Harmonica", "Handball", "Hammocking", "Homebrewing",
+    "Hula Hooping", "Hang Gliding", "Harmonica", "Handball", "Hammocking", "Homebrewing",
     "Heliskiing", "Hobby Horsing", "Hydroponics", "Hiking", "Hunting", "Horseshoes", "Hockey",
     # I
     "Ice Skating", "Inventing", "Ice Fishing",
@@ -43,7 +43,7 @@ HOBBIES = [
     "Kubb", "Kickboxing", "Kite Flying", "Kite Surfing",
     # L
     "Lapidary", "Lacrosse", "Landboarding", "Languages", "Leather Crafting", "Learn an Instrument",
-    "Live Streaming", "Listen to Music", "Listen to Podcasts", "Lego Building", "Lock Picking",
+    "Live Streaming", "Listen to Music", "Listen to Podcasts", "Lego Building",
     "LARPing", "Long Boarding",
     # M
     "Macrame", "Magic Tricks", "Mahjong", "Makeup Artistry", "Meditation", "Metal Detecting",
@@ -55,7 +55,7 @@ HOBBIES = [
     "Origami", "Orienteering",
     # P
     "Paddleboarding", "Painting", "Paintball", "Parkour", "Pet Care", "Piano", "Pickleball", "Pilates",
-    "Podcasting", "Poetry", "Poker", "Pottery", "Puppetry", "Puzzles",
+    "Podcasting", "Poetry", "Pottery", "Puppetry", "Puzzles",
     # Q
     "Quilling", "Quilting",
     # R
@@ -70,7 +70,7 @@ HOBBIES = [
     "Table Tennis", "Taekwondo", "Tai Chi", "Tattooing", "Theater", "Thrifting", "Trail Running",
     "Traveling", "Triathlon", "Trivia",
     # U
-    "Ukulele", "Unicycling", "Upcycling", "Urban Exploring",
+    "Ukulele", "Unicycling", "Upcycling",
     # V
     "Video Editing", "Violin", "Vlogging", "Volleyball", "Volunteering",
     # W
@@ -85,8 +85,12 @@ HOBBIES = [
 ADULT_ONLY = {
     # A-L
     "Axe Throwing", "Airsoft", "Adult Sport Leagues", "ATVing", "BASE Jumping", "Heliskiing",
-    "Homebrewing", "Kombucha Brewing", "Hunting", "Knife Making", "Lock Picking", "Hacking",
+    "Homebrewing", "Kombucha Brewing", "Hunting", "Knife Making",
     # M-Z
-    "Mixology", "Motorcycling", "Poker", "Shooting Sports", "Skydiving", "Tattooing",
-    "Urban Exploring", "Wine Tasting",
+    "Mixology", "Motorcycling", "Shooting Sports", "Skydiving", "Tattooing",
+    "Wine Tasting",
 }
+
+# Hobbies that are wrong for NearPal (illegal, harmful or gambling). They are never offered,
+# are deleted from the database on startup, and removed from every profile that has them.
+REMOVED = {"Hacking", "Lock Picking", "Graffiti", "Urban Exploring", "Poker"}

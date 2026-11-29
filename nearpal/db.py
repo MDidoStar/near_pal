@@ -15,7 +15,7 @@ from bson import ObjectId
 from pymongo import ASCENDING, MongoClient
 
 from nearpal import similarity
-from nearpal.hobbies import ADULT_ONLY, HOBBIES as STARTER_HOBBIES
+from nearpal.hobbies import ADULT_ONLY, REMOVED, HOBBIES as STARTER_HOBBIES
 
 ADULT_AGE = 18
 
@@ -57,6 +57,10 @@ def _setup(db):
                               ("gender", ASCENDING), ("hobbies", ASCENDING)])
     db.hobbies.create_index([("key", ASCENDING)], unique=True)
     db.connections.create_index([("from_child", ASCENDING), ("to_child", ASCENDING)], unique=True)
+    # delete wrong hobbies and take them off every profile
+    removed = [h.lower() for h in REMOVED]
+    db.hobbies.delete_many({"key": {"$in": removed}})
+    db.children.update_many({}, {"$pull": {"hobbies": {"$in": sorted(REMOVED)}}})
     # add any built-in hobbies the database doesn't have yet (works for existing databases too)
     existing = {h["key"] for h in db.hobbies.find({}, {"key": 1})}
     missing = [h for h in STARTER_HOBBIES if h.lower() not in existing]
@@ -142,9 +146,15 @@ def approved_hobbies(db, age=None):
     return [h["name"] for h in db.hobbies.find(query).sort("key", ASCENDING)]
 
 
+def is_removed_hobby(name):
+    return " ".join(name.strip().split()).lower() in {h.lower() for h in REMOVED}
+
+
 def add_hobby(db, name, approved, created_by):
-    """Insert a hobby if new. Returns the existing or new document."""
+    """Insert a hobby if new. Returns the existing or new document (None for removed hobbies)."""
     name = " ".join(name.strip().split()).title()
+    if is_removed_hobby(name):
+        return None
     existing = db.hobbies.find_one({"key": name.lower()})
     if existing:
         return existing
@@ -288,7 +298,8 @@ def get_meetup(db, connection_id):
 def save_meetup_options(db, connection_id, options):
     db.meetups.update_one(
         {"connection_id": oid(connection_id)},
-        {"$set": {"options": options, "chosen": None, "confirmed_by": [], "updated_at": now()}},
+        {"$set": {"options": options, "chosen": None, "confirmed_by": [], "activities": None,
+                  "updated_at": now()}},
         upsert=True,
     )
 
@@ -297,7 +308,8 @@ def choose_meetup_option(db, connection_id, index, parent_id):
     """The parent who picks an option confirms it; the other parent must confirm too."""
     db.meetups.update_one(
         {"connection_id": oid(connection_id)},
-        {"$set": {"chosen": index, "confirmed_by": [oid(parent_id)], "updated_at": now()}},
+        {"$set": {"chosen": index, "confirmed_by": [oid(parent_id)], "activities": None,
+                  "updated_at": now()}},
     )
 
 
@@ -306,3 +318,8 @@ def confirm_meetup(db, connection_id, parent_id):
         {"connection_id": oid(connection_id)},
         {"$addToSet": {"confirmed_by": oid(parent_id)}, "$set": {"updated_at": now()}},
     )
+
+
+def save_activities(db, connection_id, activities):
+    db.meetups.update_one({"connection_id": oid(connection_id)},
+                          {"$set": {"activities": activities, "updated_at": now()}})
