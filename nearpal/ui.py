@@ -38,6 +38,9 @@ CSS = """
 [data-testid="stSidebar"] .np-logo { font-family: Fredoka, sans-serif; font-size: 2rem; font-weight: 700;
   color: #fff; letter-spacing: .5px; margin-bottom: .2rem; }
 [data-testid="stSidebar"] .np-logo span { color: #FFD93D; }
+[data-testid="stSidebar"] .np-contact { background: rgba(255,255,255,.10); border-radius: 18px;
+  padding: .7rem 1rem; color: #fff; margin: .8rem 0 .2rem; line-height: 1.7; font-size: .92rem; word-break: break-all; }
+[data-testid="stSidebar"] .np-contact a { color: #FFD93D; font-weight: 700; text-decoration: none; }
 [data-testid="stSidebar"] .np-hello { background: rgba(255,255,255,.14); border-radius: 18px;
   padding: .8rem 1rem; color: #fff; margin: .4rem 0 1rem; line-height: 1.5; }
 [data-testid="stSidebar"] [role="radiogroup"] { width: 100%; }

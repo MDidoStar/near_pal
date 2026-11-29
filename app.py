@@ -27,7 +27,17 @@ except Exception as e:  # missing secrets or Mongo unreachable
     st.stop()
 
 
-BANNED_MSG = "🚫 This account has been banned by an admin. If you think this is a mistake, contact the NearPal team."
+def admin_emails():
+    return [e.strip().lower() for e in st.secrets.get("ADMIN_EMAILS", []) if e.strip()]
+
+
+def contact_html():
+    """'Contact us' box with the admin emails as clickable links (escaped)."""
+    links = "<br>".join(f'✉️ <a href="mailto:{ui.escape(e)}">{ui.escape(e)}</a>' for e in admin_emails())
+    return f'<div class="np-contact"><b>📮 Contact us</b><br>{links}</div>' if links else ""
+
+
+BANNED_MSG = "🚫 This account has been banned. If you think this is a mistake, contact us: " +     (", ".join(admin_emails()) or "the NearPal team") + "."
 
 
 def current_parent():
@@ -41,8 +51,7 @@ def current_parent():
 
 
 def is_admin(parent):
-    admins = [e.strip().lower() for e in st.secrets.get("ADMIN_EMAILS", [])]
-    return parent["email"] in admins
+    return parent["email"] in admin_emails()
 
 
 def is_member(account):
@@ -626,6 +635,8 @@ with st.sidebar:
     n_in = len(db.incoming_requests(DB, parent["_id"]))
     if n_in:
         st.warning(f"📬 {n_in} new pal request{'s' if n_in > 1 else ''}")
+    if contact_html():
+        html(contact_html())
     st.divider()
     if st.button("🚪 Log out", width="stretch"):
         st.session_state.clear()
