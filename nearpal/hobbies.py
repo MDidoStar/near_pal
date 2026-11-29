@@ -45,8 +45,48 @@ HOBBIES = [
     "Lapidary", "Lacrosse", "Landboarding", "Languages", "Leather Crafting", "Learn an Instrument",
     "Live Streaming", "Listen to Music", "Listen to Podcasts", "Lego Building", "Lock Picking",
     "LARPing", "Long Boarding",
+    # M
+    "Macrame", "Magic Tricks", "Mahjong", "Makeup Artistry", "Meditation", "Metal Detecting",
+    "Metalworking", "Microscopy", "Mixology", "Model Building", "Model Railroading", "Motorcycling",
+    "Mountain Biking", "Mountaineering", "Musical Theatre",
+    # N
+    "Nail Art", "Nature Walks", "Needlepoint", "Netball",
+    # O
+    "Origami", "Orienteering",
+    # P
+    "Paddleboarding", "Painting", "Paintball", "Parkour", "Pet Care", "Piano", "Pickleball", "Pilates",
+    "Podcasting", "Poetry", "Poker", "Pottery", "Puppetry", "Puzzles",
+    # Q
+    "Quilling", "Quilting",
+    # R
+    "Radio-Controlled Cars", "Rafting", "Rapping", "Rock Climbing", "Rock Collecting", "Roller Skating",
+    "Rowing", "Rubik's Cube", "Rugby", "Running",
+    # S
+    "Sailing", "Scrapbooking", "Scuba Diving", "Sculpting", "Sewing", "Shooting Sports", "Singing",
+    "Skateboarding", "Sketching", "Skiing", "Skydiving", "Slacklining", "Snorkeling", "Snowboarding",
+    "Soap Making", "Songwriting", "Squash", "Stamp Collecting", "Stand-up Comedy", "Stargazing",
+    "Storytelling", "Sudoku", "Surfing",
+    # T
+    "Table Tennis", "Taekwondo", "Tai Chi", "Tattooing", "Theater", "Thrifting", "Trail Running",
+    "Traveling", "Triathlon", "Trivia",
+    # U
+    "Ukulele", "Unicycling", "Upcycling", "Urban Exploring",
+    # V
+    "Video Editing", "Violin", "Vlogging", "Volleyball", "Volunteering",
+    # W
+    "Wakeboarding", "Walking", "Watercolor Painting", "Weightlifting", "Whittling", "Wine Tasting",
+    "Woodworking", "Wrestling", "Writing",
+    # X, Y, Z
+    "Xylophone", "Yoga", "Yo-Yo Tricks", "Zine Making", "Zumba",
 ]
 
-# Hobbies shown only to people aged 18+. Empty: every hobby is shown to all ages.
-# To hide a hobby from kids again, add its name here, e.g. {"Hunting", "Homebrewing"}.
-ADULT_ONLY = set()
+# Hobbies shown only to people older than 17 (18+): dangerous, alcohol, weapons,
+# gambling, or adults-only by name. Everyone 17 and under never sees them.
+ADULT_ONLY = {
+    # A-L
+    "Axe Throwing", "Airsoft", "Adult Sport Leagues", "ATVing", "BASE Jumping", "Heliskiing",
+    "Homebrewing", "Kombucha Brewing", "Hunting", "Knife Making", "Lock Picking", "Hacking",
+    # M-Z
+    "Mixology", "Motorcycling", "Poker", "Shooting Sports", "Skydiving", "Tattooing",
+    "Urban Exploring", "Wine Tasting",
+}
