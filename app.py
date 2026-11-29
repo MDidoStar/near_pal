@@ -269,7 +269,10 @@ def voice_hobbies(account, target_key, age=None):
                 st.session_state[f"heard_{target_key}"] = (text, language, english, added, skipped)
         heard = st.session_state.get(f"heard_{target_key}")
         if heard:
-            text, language, english, added, skipped = heard
+            if len(heard) == 3:  # saved by an older version of the app (before languages)
+                (text, added, skipped), language, english = heard, "", ""
+            else:
+                text, language, english, added, skipped = heard
             st.caption(f'🗣️ I heard{f" ({language})" if language else ""}: "{text}"')
             if english:
                 st.caption(f'🌍 In English: "{english}"')
