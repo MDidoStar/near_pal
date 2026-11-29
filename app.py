@@ -411,6 +411,9 @@ def find_page(parent):
     who = {"Male": "boys" if kid["age"] < 18 else "men",
            "Female": "girls" if kid["age"] < 18 else "women"}.get(kid.get("gender"), "people")
     st.caption(f"Showing {who} aged {band} in {kid['city']} who share a hobby with {kid['first_name']}.")
+    whose = "Your" if is_member(parent) else f"{kid['first_name']}'s"
+    html(f'<div style="margin:-.2rem 0 .7rem"><b>🎯 {ui.escape(whose)} hobbies:</b> '
+         f'{ui.chips(kid.get("hobbies", []))}</div>')
 
     if kid.get("gender") not in db.GENDERS:
         missing_gender_fix(kid, parent, f"{kid['first_name']}'s" if not is_member(parent) else "your")
