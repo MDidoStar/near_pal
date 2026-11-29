@@ -7,8 +7,10 @@ suggests public meetups.
 """
 import json
 import re
+import secrets
 
 import streamlit as st
+from pymongo.errors import DuplicateKeyError
 
 from nearpal import ai, db, ui
 from nearpal.auth import hash_password, verify_password
@@ -47,7 +49,25 @@ def current_parent():
         st.session_state.clear()
         st.session_state.banned_notice = True
         return None
+    if parent and not parent.get("user_id"):
+        parent = ensure_user_id(parent)
     return parent
+
+
+def ensure_user_id(parent):
+    """Give an older account its NearPal ID the moment it opens, so it never depends on a
+    full app restart. Kept in app.py on purpose (Streamlit Cloud may keep an old db module)."""
+    chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # same rules as nearpal/db.py
+    while True:
+        uid = "".join(secrets.choice(chars) for _ in range(5))
+        if DB.parents.find_one({"user_id": uid}, {"_id": 1}) is not None:
+            continue  # taken: try another
+        try:
+            DB.parents.update_one({"_id": parent["_id"], "user_id": {"$exists": False}},
+                                  {"$set": {"user_id": uid}})
+        except DuplicateKeyError:
+            continue
+        return DB.parents.find_one({"_id": parent["_id"]})
 
 
 def is_admin(parent):
