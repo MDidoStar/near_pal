@@ -31,6 +31,26 @@ OVERPASS_URLS = [
     "https://overpass.kumi.systems/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
 ]
+# Names people search for, shown next to the official name (the stored name doesn't change)
+COUNTRY_LABELS = {
+    "United States": "United States of America (USA, America)",
+    "United Kingdom": "United Kingdom (UK, Britain, England)",
+    "United Arab Emirates": "United Arab Emirates (UAE)",
+    "Netherlands": "Netherlands (Holland)",
+    "Czech Republic": "Czech Republic (Czechia)",
+    "Turkey": "Turkey (Türkiye)",
+    "Ivory Coast": "Ivory Coast (Côte d'Ivoire)",
+    "Myanmar": "Myanmar (Burma)",
+    "Eswatini": "Eswatini (Swaziland)",
+    "Democratic Republic of the Congo": "Democratic Republic of the Congo (DR Congo, DRC)",
+    "South Korea": "South Korea (Korea)",
+}
+
+
+def country_label(country):
+    return COUNTRY_LABELS.get(country, country)
+
+
 REQUEST_TIMEOUT = 12      # seconds per server (they run in parallel)
 RETRY_AFTER = 5 * 60      # seconds to wait before retrying a city that failed
 OTHER = "➕ Other (type it)"
@@ -104,7 +124,8 @@ def location_picker(key="loc", db=None):
     """Cascading selectboxes. Returns dict(country, governorate, city, neighborhood)."""
     locations = load_locations()
     countries = list(locations.keys())
-    country = st.selectbox("Country", countries, index=countries.index("Egypt"), key=f"{key}_country")
+    country = st.selectbox("Country", countries, index=countries.index("Egypt"), key=f"{key}_country",
+                           format_func=country_label)
     governorate = st.selectbox("Governorate", list(locations[country].keys()), key=f"{key}_gov")
     cities = locations[country][governorate]
     city_names = [c[0] for c in cities]
