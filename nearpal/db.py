@@ -8,11 +8,13 @@ hobbies      shared hobby list; new ones are checked before everyone sees them
 connections  a request between two children, accepted/declined by the parents
 meetups      AI-suggested meetup plans for an accepted connection
 """
+import secrets
 from datetime import datetime, timezone
 
 import streamlit as st
 from bson import ObjectId
 from pymongo import ASCENDING, MongoClient
+from pymongo.errors import DuplicateKeyError
 
 from nearpal import similarity
 from nearpal.hobbies import ADULT_ONLY, REMOVED, HOBBIES as STARTER_HOBBIES
@@ -79,6 +81,9 @@ def get_db():
 
 def _setup(db):
     db.parents.create_index([("email", ASCENDING)], unique=True)
+    db.parents.create_index([("user_id", ASCENDING)], unique=True, sparse=True)
+    for p in db.parents.find({"user_id": {"$exists": False}}, {"_id": 1}):  # older accounts get an ID
+        _give_user_id(db, p["_id"])
     db.children.create_index([("parent_id", ASCENDING)])
     db.children.create_index([("city_key", ASCENDING), ("gender", ASCENDING), ("age", ASCENDING)])
     db.hobbies.create_index([("key", ASCENDING)], unique=True)
@@ -109,14 +114,52 @@ def oid(value):
 
 
 # ---------- parents ----------
+# NearPal IDs: 5 characters, letters and numbers, without look-alikes (0/O, 1/I)
+ID_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+ID_LENGTH = 5
+
+
+def _random_id():
+    return "".join(secrets.choice(ID_CHARS) for _ in range(ID_LENGTH))
+
+
+def new_user_id(db):
+    """A random ID that no other account has: keep generating until one is free."""
+    while True:
+        uid = _random_id()
+        if db.parents.find_one({"user_id": uid}, {"_id": 1}) is None:
+            return uid
+
+
+def _give_user_id(db, parent_id):
+    while True:  # the unique index catches the rare case of two accounts taking the same ID at once
+        try:
+            db.parents.update_one({"_id": parent_id}, {"$set": {"user_id": new_user_id(db)}})
+            return
+        except DuplicateKeyError:
+            continue
+
+
 def create_parent(db, doc):
     doc["city_key"] = city_key(doc["country"], doc["governorate"], doc["city"])
     doc["created_at"] = now()
-    return db.parents.insert_one(doc).inserted_id
+    while True:
+        doc["user_id"] = new_user_id(db)
+        try:
+            return db.parents.insert_one(doc).inserted_id
+        except DuplicateKeyError as e:
+            if "user_id" not in str(e):  # e.g. the email is taken: a real error
+                raise
+            doc.pop("_id", None)  # ID taken a moment ago by someone else: try another one
 
 
 def find_parent_by_email(db, email):
     return db.parents.find_one({"email": email.strip().lower()})
+
+
+def find_parent_by_user_id(db, user_id):
+    uid = "".join(str(user_id).split()).upper()
+    return db.parents.find_one({"user_id": uid}) if uid else None
 
 
 def get_parent(db, parent_id):

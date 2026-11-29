@@ -84,11 +84,21 @@ def login_page():
 
     with tab_in:
         with st.form("login"):
-            email = st.text_input("Email")
-            password = st.text_input("Password", type="password")
+            email = st.text_input("Email", key="login_email")
+            html('<div class="np-or"><span>or</span></div>')
+            user_id = st.text_input("NearPal ID (5 letters and numbers)", key="login_id", max_chars=5,
+                                    placeholder="e.g. 7KX2P")
+            password = st.text_input("Password", type="password", key="login_pw")
             if st.form_submit_button("Log in", type="primary", width="stretch"):
-                parent = db.find_parent_by_email(DB, email)
-                if parent and verify_password(password, parent["password_hash"]):
+                if email.strip():
+                    parent = db.find_parent_by_email(DB, email)
+                elif user_id.strip():
+                    parent = db.find_parent_by_user_id(DB, user_id)
+                else:
+                    parent = None
+                if not (email.strip() or user_id.strip()):
+                    st.error("Enter your email or your NearPal ID.")
+                elif parent and verify_password(password, parent["password_hash"]):
                     if parent.get("banned"):
                         st.error(BANNED_MSG)
                     else:
@@ -97,7 +107,7 @@ def login_page():
                         st.session_state.parent_id = str(parent["_id"])
                         st.rerun()
                 else:
-                    st.error("Wrong email or password.")
+                    st.error("Wrong email / ID or password.")
 
     with tab_up:
         signup_form()
@@ -191,6 +201,7 @@ def signup_form():
         if not needs_parent:  # a member's own matchable profile
             db.add_child(DB, db.get_parent(DB, pid), name.split()[0], age, chosen, gender)
         st.session_state.parent_id = str(pid)
+        st.session_state.show_new_id = True
         st.rerun()
 
 
@@ -645,7 +656,8 @@ if is_admin(parent):
 with st.sidebar:
     html('<div class="np-logo">🤝 Near<span>Pal</span></div>')
     html(f'<div class="np-hello">👋 Hi, <b>{ui.escape(parent["name"])}</b><br>'
-         f'📍 {ui.escape(parent["neighborhood"])}, {ui.escape(parent["city"])}</div>')
+         f'📍 {ui.escape(parent["neighborhood"])}, {ui.escape(parent["city"])}<br>'
+         f'🆔 Your ID: <b class="np-id">{ui.escape(parent.get("user_id", ""))}</b></div>')
     page = st.radio("Go to", list(pages), key="nav", label_visibility="collapsed",
                     format_func=lambda p: f"{ui.PAGE_STYLES.get(p, ('✨',))[0]}  {p}")
     n_in = len(db.incoming_requests(DB, parent["_id"]))
@@ -671,4 +683,7 @@ with st.sidebar:
             else:
                 st.error("Wrong password.")
 
+if st.session_state.pop("show_new_id", False):
+    st.success(f"🎉 Welcome to NearPal! Your NearPal ID is **{parent.get('user_id', '')}**. "
+               "You can log in with it instead of your email. It's also shown in the menu.")
 pages[page](parent)

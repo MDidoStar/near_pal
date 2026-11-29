@@ -41,6 +41,9 @@ CSS = """
 [data-testid="stSidebar"] .np-contact { background: rgba(255,255,255,.10); border-radius: 18px;
   padding: .7rem 1rem; color: #fff; margin: .8rem 0 .2rem; line-height: 1.7; font-size: .92rem; word-break: break-all; }
 [data-testid="stSidebar"] .np-contact a { color: #FFD93D; font-weight: 700; text-decoration: none; }
+.np-or { display:flex; align-items:center; gap:.7rem; color:#9C97B5; font-weight:800; margin:.1rem 0 .4rem; }
+.np-or::before, .np-or::after { content:""; flex:1; height:2px; background:#F3DFC6; border-radius:2px; }
+[data-testid="stSidebar"] .np-id { color:#FFD93D; letter-spacing:2px; font-family: Consolas, monospace; font-size:1.05rem; }
 [data-testid="stSidebar"] .np-hello { background: rgba(255,255,255,.14); border-radius: 18px;
   padding: .8rem 1rem; color: #fff; margin: .4rem 0 1rem; line-height: 1.5; }
 [data-testid="stSidebar"] [role="radiogroup"] { width: 100%; }
