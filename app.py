@@ -369,8 +369,7 @@ def find_page(parent):
     else:
         labels = {f"{ui.avatar(k)} {k['first_name']} ({k['age']})": k for k in kids}
         kid = labels[st.selectbox("Find pals for", list(labels))]
-    lo, _, hi = kid["age_band"].partition("-")
-    band = f"{lo}+" if int(hi) >= 100 else kid["age_band"]
+    band = db.band_label(kid["age_band"])
     who = {"Male": "boys" if kid["age"] < 18 else "men",
            "Female": "girls" if kid["age"] < 18 else "women"}.get(kid.get("gender"), "people")
     st.caption(f"Showing {who} aged {band} in {kid['city']} who share a hobby with {kid['first_name']}.")

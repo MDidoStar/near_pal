@@ -23,12 +23,20 @@ ADULT_AGE = 18
 SELF_SIGNUP_AGE = 15
 
 # People are only ever matched within the same band, so adults never see minors.
-# Under-15 bands are parent-managed; 15-17 and 18+ have their own accounts.
-AGE_BANDS = [(4, 6), (7, 9), (10, 12), (13, 14), (15, 17), (18, 120)]
+# 17-year-olds are their own band: they are never grouped with adults (18+).
+AGE_BANDS = [(4, 7), (8, 10), (11, 13), (14, 16), (17, 17), (18, 120)]
 
 # People are only ever matched with the same gender. Profiles without a gender
 # (created before this field existed) are never matched until it's set.
 GENDERS = ["Male", "Female"]
+
+
+def band_label(band: str) -> str:
+    """'14-16' -> '14-16', '17-17' -> '17', '18-120' -> '18+'."""
+    lo, _, hi = band.partition("-")
+    if not hi:
+        return band
+    return f"{lo}+" if int(hi) >= 100 else (lo if lo == hi else band)
 
 
 def age_band(age: int) -> str:
@@ -57,6 +65,11 @@ def _setup(db):
                               ("gender", ASCENDING), ("hobbies", ASCENDING)])
     db.hobbies.create_index([("key", ASCENDING)], unique=True)
     db.connections.create_index([("from_child", ASCENDING), ("to_child", ASCENDING)], unique=True)
+    # move every profile into the current age bands (needed when the bands change)
+    for c in db.children.find({"age": {"$exists": True}}, {"age": 1, "age_band": 1}):
+        band = age_band(int(c["age"]))
+        if c.get("age_band") != band:
+            db.children.update_one({"_id": c["_id"]}, {"$set": {"age_band": band}})
     # delete wrong hobbies and take them off every profile
     removed = [h.lower() for h in REMOVED]
     db.hobbies.delete_many({"key": {"$in": removed}})
