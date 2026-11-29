@@ -76,6 +76,8 @@ def login_page():
                     if parent.get("banned"):
                         st.error(BANNED_MSG)
                     else:
+                        if is_admin(parent):  # admin login: banned accounts are now deleted for good
+                            st.session_state.purged = db.purge_banned(DB)
                         st.session_state.parent_id = str(parent["_id"])
                         st.rerun()
                 else:
@@ -150,6 +152,8 @@ def signup_form():
             errors.append("Pick at least one hobby.")
         if not (confirm and consent):
             errors.append("Please tick both boxes.")
+        if not errors and db.is_email_blocked(DB, email):
+            errors.append("This email can't be used on NearPal.")
         if not errors and db.find_parent_by_email(DB, email):
             errors.append("An account with this email already exists.")
         for err in errors:
@@ -555,7 +559,8 @@ def account_row(account, me):
             with st.popover("🚫 Ban", width="stretch"):
                 st.markdown(f"Ban **{account.get('name', '')}**?")
                 st.caption("They won't be able to log in, their kids/profile disappear from Find pals, "
-                           "and all their requests, pals and meetups are removed. You can unban later.")
+                           "and all their requests, pals and meetups are removed. You can unban them until "
+                           "you log out: at your next login the account is deleted permanently.")
                 reason = st.text_input("Reason (optional)", key=f"reason_{aid}")
                 if st.button("Ban this account", key=f"ban_{aid}", type="primary"):
                     db.ban_account(DB, aid, reason)
@@ -564,6 +569,12 @@ def account_row(account, me):
 
 def admin_page(me):
     ui.page_header("Admin", "All accounts, banning, and hobbies the AI wasn't sure about.")
+    purged = st.session_state.pop("purged", 0)
+    if purged:
+        st.success(f"🗑️ {purged} banned account{'s' if purged > 1 else ''} deleted permanently. "
+                   "Their emails can't sign up again.")
+    st.caption("🚫 Banned accounts can be unbanned until you log out. "
+               "They are deleted permanently the next time an admin logs in.")
 
     accounts = db.all_accounts(DB)
     parents = [a for a in accounts if a.get("account_type") != "member"]

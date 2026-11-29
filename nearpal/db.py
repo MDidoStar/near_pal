@@ -126,6 +126,23 @@ def ban_account(db, parent_id, reason=""):
     _remove_connections(db, pid)
 
 
+def purge_banned(db):
+    """Permanently delete every banned account (run when an admin logs in).
+    Only the email is kept, on a blocked list, so the person can't sign up again."""
+    removed = 0
+    for p in db.parents.find({"banned": True}, {"email": 1, "ban_reason": 1}):
+        db.banned_emails.update_one({"_id": p["email"]},
+                                    {"$set": {"reason": p.get("ban_reason", ""), "removed_at": now()}},
+                                    upsert=True)
+        delete_account(db, p["_id"])
+        removed += 1
+    return removed
+
+
+def is_email_blocked(db, email):
+    return db.banned_emails.find_one({"_id": email.strip().lower()}) is not None
+
+
 def unban_account(db, parent_id):
     pid = oid(parent_id)
     db.parents.update_one({"_id": pid}, {"$set": {"banned": False},
