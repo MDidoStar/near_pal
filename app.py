@@ -1,6 +1,6 @@
 """NearPal: connects people with the same hobbies who live close to each other.
 
-Under-15s are managed by a parent; 15+ have their own account. Matching only ever
+Under-16s are managed by a parent; 16+ have their own account. Matching only ever
 happens within the same age band and the same gender. Contact details are only
 shared after a request is accepted. AI (gpt-oss-20b on Groq) ranks matches and
 suggests public meetups.
@@ -134,7 +134,7 @@ def login_page():
 
 
 def signup_form():
-    age = st.number_input("🎂 How old are you?", min_value=4, max_value=120, value=15, step=1,
+    age = st.number_input("🎂 How old are you?", min_value=4, max_value=120, value=16, step=1,
                           key="su_age")
     needs_parent = age < db.SELF_SIGNUP_AGE
     if needs_parent:
@@ -322,7 +322,7 @@ def voice_hobbies(account, target_key, age=None):
                 st.warning("Not added: " + ", ".join(skipped))
 
 
-# ------------------------------------------------------------------ my profile (15+)
+# ------------------------------------------------------------------ my profile (16+)
 def profile_page(account):
     ui.page_header("My profile", "Your hobbies decide who you'll meet.")
     me = next(iter(db.children_of(DB, account["_id"])), None)
@@ -370,7 +370,7 @@ def kids_page(parent):
     st.subheader("➕ Add a kid")
     st.caption(f"For kids under {db.SELF_SIGNUP_AGE}. "
                f"Kids {db.SELF_SIGNUP_AGE} and older can sign up with their own account.")
-    kid_age = db.SELF_SIGNUP_AGE - 1  # kids added here are always under 15
+    kid_age = db.SELF_SIGNUP_AGE - 1  # kids added here are always under 16
     voice_hobbies(parent, "kid_hobbies", kid_age)
     hobbies = db.approved_hobbies(DB, kid_age)
     with st.form("add_kid", clear_on_submit=True):
@@ -637,9 +637,9 @@ def admin_page(me):
     members = [a for a in accounts if a.get("account_type") == "member"]
     c1, c2, c3 = st.columns(3)
     c1.metric("👨‍👩‍👧 Parent accounts (for children)", len(parents))
-    c2.metric("🙂 Own accounts (15+)", len(members))
+    c2.metric(f"🙂 Own accounts ({db.SELF_SIGNUP_AGE}+)", len(members))
     c3.metric("🚫 Banned", sum(1 for a in accounts if a.get("banned")))
-    for title, group in (("👨‍👩‍👧 Parent accounts (for children)", parents), ("🙂 Own accounts (15+)", members)):
+    for title, group in (("👨‍👩‍👧 Parent accounts (for children)", parents), (f"🙂 Own accounts ({db.SELF_SIGNUP_AGE}+)", members)):
         with st.expander(f"{title} · {len(group)}", expanded=True):
             if not group:
                 st.caption("None yet.")

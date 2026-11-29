@@ -22,7 +22,7 @@ from nearpal.hobbies import ADULT_ONLY, REMOVED, HOBBIES as STARTER_HOBBIES
 ADULT_AGE = 18
 
 # Under this age a parent/guardian must manage the account
-SELF_SIGNUP_AGE = 15
+SELF_SIGNUP_AGE = 16
 
 # People are matched with pals up to AGE_GAP years younger or older (age-1, age, age+1).
 # The range never crosses 18: under-18s only meet under-18s, adults only meet adults.

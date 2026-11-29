@@ -88,11 +88,11 @@ Include every candidate exactly once.
 
 def _supervision_rule(ages):
     youngest = min(ages)
-    if youngest < 15:
-        return ("A child is under 15: parents MUST attend. Daytime only, between 9:00 and 19:00. "
+    if youngest < 16:
+        return ("A child is under 16: parents MUST attend. Daytime only, between 9:00 and 19:00. "
                 "Pick activities suitable for the youngest age.")
     if youngest < 18:
-        return ("Teens aged 15-17: busy public places only, daytime between 9:00 and 20:00. "
+        return ("Teens aged 16-17: busy public places only, daytime between 9:00 and 20:00. "
                 "Remind them to tell a parent where and when they're meeting.")
     return "Adults: public places only; any reasonable time."
 
