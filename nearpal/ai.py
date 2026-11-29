@@ -135,34 +135,41 @@ Reply as JSON: {{"options": [ ...exactly 3 objects... ]}} where each object has 
 WHISPER_MODEL = "whisper-large-v3-turbo"
 
 
-def transcribe(audio_bytes: bytes, filename: str = "voice.wav") -> str:
-    """Speech-to-text with Whisper on Groq (understands English, Arabic and many more)."""
+def transcribe(audio_bytes: bytes, filename: str = "voice.wav"):
+    """Speech-to-text with Whisper on Groq. Whisper detects the language by itself and
+    understands about 100 languages. Returns (text, language name or "")."""
     result = _client().audio.transcriptions.create(
-        file=(filename, audio_bytes), model=WHISPER_MODEL, temperature=0.0)
-    return result.text.strip()
+        file=(filename, audio_bytes), model=WHISPER_MODEL, temperature=0.0,
+        response_format="verbose_json")
+    language = getattr(result, "language", None) or (getattr(result, "model_extra", None) or {}).get("language")
+    return result.text.strip(), str(language or "").strip().title()
 
 
-def extract_hobbies(text: str, known_hobbies: list) -> list:
-    """Turn what someone said ("I love playing football and drawing cats") into hobby names.
-    Uses a name from known_hobbies when it means the same thing."""
+def extract_hobbies(text: str, known_hobbies: list) -> dict:
+    """Understand what someone said, in ANY language, and turn it into English hobby names.
+    Returns {"hobbies": [...], "english": translation, "language": language name}."""
     prompt = f"""
-Someone described their hobbies (may be English or Arabic, may be a child speaking):
+Someone described their hobbies. It may be in ANY language (Arabic, French, Chinese, Spanish,
+Hindi, ...), and it may be a child speaking:
 "{text}"
 
-Known hobby names: {", ".join(known_hobbies)}
+Known hobby names (English): {", ".join(known_hobbies)}
 
-List the hobbies they mention. Use the exact known name when it means the same thing
-(e.g. "playing soccer" -> "Football" if "Football" is known). Otherwise give a short
-English hobby name in Title Case (1-3 words). Ignore anything that isn't a hobby.
-Reply as JSON: {{"hobbies": ["..."]}}
+1. Say which language it is in (English name of the language, e.g. "French").
+2. Translate what they said into simple English.
+3. List the hobbies they mention, always in ENGLISH. Use the exact known name when it means the
+   same thing (e.g. "jouer au foot" -> "Football" if "Football" is known). Otherwise give a short
+   English hobby name in Title Case (1-3 words). Ignore anything that isn't a hobby.
+Reply as JSON: {{"language": "...", "english": "...", "hobbies": ["..."]}}
 """
-    names = _ask_json(prompt).get("hobbies", [])
+    data = _ask_json(prompt)
     out = []
-    for n in names:
+    for n in data.get("hobbies", []):
         n = " ".join(str(n).split()).title()[:40]
         if n and n.lower() not in {o.lower() for o in out}:
             out.append(n)
-    return out[:8]
+    return {"hobbies": out[:8], "english": str(data.get("english", "")).strip(),
+            "language": str(data.get("language", "")).strip().title()}
 
 
 # ---------------------------------------------------------------- activity ideas

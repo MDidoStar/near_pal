@@ -227,7 +227,8 @@ def voice_hobbies(account, target_key, age=None):
     `age` hides 18+ hobbies from kids and teens."""
     with st.container(border=True, key=f"card_voice_{target_key}"):
         st.markdown("**🎤 Can't type? Just say your hobbies!**  \n"
-                    "Tap the mic and talk in English or Arabic, e.g. *\"I love football and drawing\"*.")
+                    "Tap the mic and talk in **any language**: English, العربية, Français, "
+                    "Español, 中文, हिन्दी... e.g. *\"I love football and drawing\"*.")
         audio = st.audio_input("Record your hobbies", key=f"mic_{target_key}",
                                label_visibility="collapsed")
         if audio is not None:
@@ -237,8 +238,11 @@ def voice_hobbies(account, target_key, age=None):
                 st.session_state[f"mic_sig_{target_key}"] = sig
                 with st.spinner("👂 Listening and understanding..."):
                     try:
-                        text = ai.transcribe(data)
-                        found = ai.extract_hobbies(text, db.approved_hobbies(DB, age)) if text else []
+                        text, language = ai.transcribe(data)
+                        understood = (ai.extract_hobbies(text, db.approved_hobbies(DB, age)) if text
+                                      else {"hobbies": [], "english": "", "language": ""})
+                        found = understood["hobbies"]
+                        language = understood["language"] or language  # judged from the words
                     except Exception as e:
                         st.error(f"Sorry, I couldn't understand the recording: {e}")
                         return
@@ -261,11 +265,14 @@ def voice_hobbies(account, target_key, age=None):
                         skipped.append(name)
                 current = list(st.session_state.get(target_key, []))
                 st.session_state[target_key] = current + [h for h in added if h not in current]
-                st.session_state[f"heard_{target_key}"] = (text, added, skipped)
+                english = understood["english"] if language.lower() not in ("", "english") else ""
+                st.session_state[f"heard_{target_key}"] = (text, language, english, added, skipped)
         heard = st.session_state.get(f"heard_{target_key}")
         if heard:
-            text, added, skipped = heard
-            st.caption(f'🗣️ I heard: "{text}"')
+            text, language, english, added, skipped = heard
+            st.caption(f'🗣️ I heard{f" ({language})" if language else ""}: "{text}"')
+            if english:
+                st.caption(f'🌍 In English: "{english}"')
             if added:
                 st.success("✨ Added: " + ", ".join(added))
             elif not skipped:
