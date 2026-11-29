@@ -47,8 +47,6 @@ HOBBIES = [
     "LARPing", "Long Boarding",
 ]
 
-# Shown only to people aged 18+ (dangerous, alcohol, weapons, or adults-only by name)
-ADULT_ONLY = {
-    "Axe Throwing", "Airsoft", "Adult Sport Leagues", "ATVing", "BASE Jumping", "Heliskiing",
-    "Homebrewing", "Kombucha Brewing", "Hunting", "Knife Making", "Lock Picking", "Hacking",
-}
+# Hobbies shown only to people aged 18+. Empty: every hobby is shown to all ages.
+# To hide a hobby from kids again, add its name here, e.g. {"Hunting", "Homebrewing"}.
+ADULT_ONLY = set()

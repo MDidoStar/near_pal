@@ -63,8 +63,10 @@ def _setup(db):
     if missing:
         db.hobbies.insert_many(
             [{"name": h, "key": h.lower(), "approved": True, "created_at": now()} for h in missing])
-    db.hobbies.update_many({"key": {"$in": [h.lower() for h in ADULT_ONLY]}},
-                           {"$set": {"min_age": ADULT_AGE}})
+    adult_keys = [h.lower() for h in ADULT_ONLY]
+    db.hobbies.update_many({"key": {"$in": adult_keys}}, {"$set": {"min_age": ADULT_AGE}})
+    db.hobbies.update_many({"key": {"$nin": adult_keys}, "min_age": {"$exists": True}},
+                           {"$unset": {"min_age": ""}})  # hobbies no longer 18+ are shown to everyone
 
 
 def oid(value):
