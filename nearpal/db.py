@@ -22,13 +22,32 @@ ADULT_AGE = 18
 # Under this age a parent/guardian must manage the account
 SELF_SIGNUP_AGE = 15
 
-# People are only ever matched within the same band, so adults never see minors.
-# 17-year-olds are their own band: they are never grouped with adults (18+).
+# People are matched with pals up to AGE_GAP years younger or older (age-1, age, age+1).
+# The range never crosses 18: under-18s only meet under-18s, adults only meet adults.
+AGE_GAP = 1
+
+# Old fixed groups, kept only so the age_band field on profiles stays filled in.
 AGE_BANDS = [(4, 7), (8, 10), (11, 13), (14, 16), (17, 17), (18, 120)]
 
 # People are only ever matched with the same gender. Profiles without a gender
 # (created before this field existed) are never matched until it's set.
 GENDERS = ["Male", "Female"]
+
+
+def age_range(age):
+    """Youngest and oldest age someone may be matched with: (age-1, age+1), never crossing 18."""
+    age = int(age)
+    lo, hi = age - AGE_GAP, age + AGE_GAP
+    if age < ADULT_AGE:
+        hi = min(hi, ADULT_AGE - 1)
+    else:
+        lo = max(lo, ADULT_AGE)
+    return lo, hi
+
+
+def ages_can_match(a, b):
+    lo, hi = age_range(a)
+    return lo <= int(b) <= hi
 
 
 def band_label(band: str) -> str:
@@ -61,8 +80,7 @@ def get_db():
 def _setup(db):
     db.parents.create_index([("email", ASCENDING)], unique=True)
     db.children.create_index([("parent_id", ASCENDING)])
-    db.children.create_index([("city_key", ASCENDING), ("age_band", ASCENDING),
-                              ("gender", ASCENDING), ("hobbies", ASCENDING)])
+    db.children.create_index([("city_key", ASCENDING), ("gender", ASCENDING), ("age", ASCENDING)])
     db.hobbies.create_index([("key", ASCENDING)], unique=True)
     db.connections.create_index([("from_child", ASCENDING), ("to_child", ASCENDING)], unique=True)
     # move every profile into the current age bands (needed when the bands change)
@@ -251,14 +269,15 @@ def delete_child(db, child_id, parent_id):
 
 
 def find_matches(db, child):
-    """People of the same gender, city and age band with at least one same or
-    *similar* hobby (word embeddings, see similarity.py). Sorted by match score."""
+    """People of the same gender and city, aged within 1 year (never crossing 18), with at
+    least one same or *similar* hobby (word embeddings, see similarity.py). Sorted by match score."""
     if child.get("gender") not in GENDERS:
         return []
+    lo, hi = age_range(child["age"])
     cursor = db.children.find({  # hard safety filters stay in the database query
         "gender": child["gender"],
         "city_key": child["city_key"],
-        "age_band": child["age_band"],
+        "age": {"$gte": lo, "$lte": hi},
         "parent_id": {"$ne": child["parent_id"]},
         "banned": {"$ne": True},
     })
@@ -285,7 +304,7 @@ def connection_between(db, child_a, child_b):
 def send_request(db, from_child, to_child):
     if from_child.get("banned") or to_child.get("banned"):  # banned accounts can't connect
         return None
-    if from_child["age_band"] != to_child["age_band"]:  # never connect across age bands
+    if not ages_can_match(from_child["age"], to_child["age"]):  # only age-1 .. age+1, never across 18
         return None
     if from_child.get("gender") not in GENDERS or from_child.get("gender") != to_child.get("gender"):
         return None  # never connect different genders

@@ -54,12 +54,11 @@ def is_admin(parent):
     return parent["email"] in admin_emails()
 
 
-def band_label(band):
-    """'14-16' -> '14-16', '17-17' -> '17', '18-120' -> '18+' (kept in app.py on purpose)."""
-    lo, _, hi = str(band).partition("-")
-    if not hi.isdigit():
-        return str(band)
-    return f"{lo}+" if int(hi) >= 100 else (lo if lo == hi else str(band))
+def age_range_text(age):
+    """'9-11' for a 10-year-old; never crosses 18 (kept in app.py on purpose)."""
+    age = int(age)
+    lo, hi = (age - 1, min(age + 1, 17)) if age < 18 else (max(age - 1, 18), age + 1)
+    return f"{lo}-{hi}"
 
 
 def is_member(account):
@@ -377,7 +376,7 @@ def find_page(parent):
     else:
         labels = {f"{ui.avatar(k)} {k['first_name']} ({k['age']})": k for k in kids}
         kid = labels[st.selectbox("Find pals for", list(labels))]
-    band = band_label(kid["age_band"])
+    band = age_range_text(kid["age"])
     who = {"Male": "boys" if kid["age"] < 18 else "men",
            "Female": "girls" if kid["age"] < 18 else "women"}.get(kid.get("gender"), "people")
     st.caption(f"Showing {who} aged {band} in {kid['city']} who share a hobby with {kid['first_name']}.")
